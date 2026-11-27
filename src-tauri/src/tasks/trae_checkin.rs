@@ -124,24 +124,8 @@ fn http_post(
 /// 设备标识解析（对齐 python get_device_for）：device_map.json 已有条目优先
 /// （代理捕获/切换流程写入，与新 JWT 的设备指纹校验匹配），缺失时按 uid 确定性派生
 ///（与 python gen=2 同算法）并落盘共享给 device_proxy。
-fn get_device_for(state: &AppState, uid: &str) -> DeviceEntry {
-    // C3（审查）：写回分支整表 load→save 持 DEVICE_MAP_LOCK（叶子锁）——OAuth
-    // 登录回写 writeback_oauth_device 并发时防整表覆盖丢条目（指纹漂移）
-    let _g = crate::store::docs::DEVICE_MAP_LOCK
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
-    // SQLite 化（P3）：device_map 表
-    let map = crate::store::docs::device_map_load(&crate::store::db(&state.data_dir));
-    if let Some(e) = map.get(uid) {
-        if !e.device_id.is_empty() {
-            return e.clone();
-        }
-    }
-    let dev = derive_device(uid);
-    let mut updated = map;
-    updated.insert(uid.to_string(), dev.clone());
-    let _ = crate::store::docs::device_map_save(&crate::store::db(&state.data_dir), &updated);
-    dev
+fn get_device_for(_state: &AppState, uid: &str) -> DeviceEntry {
+    derive_device(uid)
 }
 
 // ── status 预检 / claim（对齐 python status_check / _signin_request）────────
