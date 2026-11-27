@@ -47,6 +47,7 @@ jobs:
 
       # portable zip：零依赖（Windows 自带 tar.exe），从 release 产物打包
       - name: Package portable zip
+        continue-on-error: true
         run: node scripts/package_portable.mjs
 
       # 审查 M15：统一命名 + 生成发布校验清单 latest.json（单一清单原则，
