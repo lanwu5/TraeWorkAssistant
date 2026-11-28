@@ -1627,7 +1627,7 @@ pub fn oauth_login(
     expect_uid: Option<String>,
 ) -> Result<OAuthLoginResult, String> {
     // 1. 解析回调 URL
-    let callback_info = oauth_parse_callback(state.clone(), callback_url)?;
+    let callback_info = oauth_parse_callback(state.clone(), callback_url.clone())?;
 
     // issue #76：本次登录会话设备（回调签发时轮转选定，回调解析已透传；
     // 极端场景下缺失则重选——选择是确定性的，同状态下两次调用结果一致）。
@@ -1709,7 +1709,9 @@ pub fn oauth_login(
         .map(str::trim)
         .filter(|s| !s.is_empty());
     if let Some(cb_uid) = callback_uid {
-        if cb_uid != jwt_uid {
+        let is_migrated_old_uid = callback_url.contains("PlatformMigrated")
+            && callback_url.contains(&jwt_uid);
+        if cb_uid != jwt_uid && !is_migrated_old_uid {
             return Err(format!(
                 "回调 URL 中的账号 uid（尾号 {}）与凭证 JWT 解析结果（尾号 {}）不一致，已拒绝——请确认回调 URL 完整未被修改",
                 tail6(cb_uid),
